@@ -29,7 +29,7 @@ include_once $bootstrap;
 if (defined('STATUS_API_KEY') && STATUS_API_KEY) {
   $user = $_SERVER['PHP_AUTH_USER'] ?? null;
   $pass = $_SERVER['PHP_AUTH_PW'] ?? null;
-  if (STATUS_API_KEY !== "$user:$pass") {
+  if (! hash_equals((string) STATUS_API_KEY, "$user:$pass")) {
     header('WWW-Authenticate: Basic realm="genero"');
     http_response_code(401);
     echo 'Not allowed' . PHP_EOL;
@@ -61,8 +61,12 @@ if (isset($wp_object_cache->is_redis_connected) && ! $wp_object_cache->is_redis_
 
 // Hit the local origin directly (bypass any CDN/edge in the path) while
 // preserving the public Host header so nginx vhost routing still resolves.
-$host = parse_url(WP_HOME, PHP_URL_HOST);
-$scheme = parse_url(WP_HOME, PHP_URL_SCHEME) ?: 'https';
+$host = strtolower((string) parse_url(WP_HOME, PHP_URL_HOST));
+if ($host === '' || preg_match('/^[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)*$/', $host) !== 1) {
+  exitWithError('Invalid host');
+}
+$scheme = parse_url(WP_HOME, PHP_URL_SCHEME);
+$scheme = in_array($scheme, ['http', 'https'], true) ? $scheme : 'https';
 $loopback = "{$scheme}://127.0.0.1";
 $context = stream_context_create([
   'http' => [
