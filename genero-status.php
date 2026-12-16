@@ -29,7 +29,7 @@ include_once $bootstrap;
 if (defined('STATUS_API_KEY') && STATUS_API_KEY) {
   $user = $_SERVER['PHP_AUTH_USER'] ?? null;
   $pass = $_SERVER['PHP_AUTH_PW'] ?? null;
-  if (STATUS_API_KEY !== "$user:$pass") {
+  if (! hash_equals((string) STATUS_API_KEY, "$user:$pass")) {
     header('WWW-Authenticate: Basic realm="genero"');
     http_response_code(401);
     echo 'Not allowed' . PHP_EOL;
